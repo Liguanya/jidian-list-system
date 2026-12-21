@@ -496,6 +496,10 @@ td.cell-qname { white-space: normal; min-width: 150px; word-break: break-word; }
     gap: 16px;
     margin-bottom: 20px;
 }
+/* 投标模式：招标清单是主输入，给它更宽的列，六列粘贴区与四列预览才舒展 */
+body.tb-mode .tri-panel {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+}
 @media (max-width: 1080px) {
     .tri-panel { grid-template-columns: 1fr; }
 }
