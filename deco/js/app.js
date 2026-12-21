@@ -703,6 +703,106 @@ function esc(s) {
     return String(v == null ? '' : v).trim();
   }
 
+  /* 工程量列默认位置：两个平台口径不同，必须分开
+     · 造价平台（预算 / 概算）：A 序号 / B 项目名称 / C 数量 / D 单位（可选）
+       用户手里只有工程量，清单编码与项目特征由平台按做法自动套用
+     · 投标平台（?mode=tb）：A 序号 / B 清单编码 / C 项目名称 / D 项目特征 / E 计量单位 / F 工程量
+       用户手里是招标单位发的广联达清单，清单原样照搬，平台只套定额组价
+     表头能识别时以表头为准，识别不到才回落到上面的默认列序 */
+  var QTY_DEF = TB
+    ? { no: 0, code: 1, name: 2, feat: 3, unit: 4, qty: 5 }
+    : { no: 0, name: 1, qty: 2, unit: 3, code: 4, feat: 5 };
+
+  /* 二维数组 → 工程量行（Excel 与粘贴共用一套映射） */
+  function rowsToQty(rows, col) {
+    var start = col ? col.headRow + 1 : 0;
+    var DEF = QTY_DEF;
+    var listMode = TB;
+
+    /* 无表头时自适应一次列序，防止两个平台的表传反：
+       · B 列基本都是 9–12 位清单编码 → 按广联达清单六列读
+       · B 列不是编码、C 列基本都是数字 → 按造价四列读
+       有表头时以 detectColumns 的结果为准，不做自适应 */
+    if (!col) {
+      var probe = 0, hitCode = 0, probeC = 0, hitNum = 0, pi, pr, pv;
+      for (pi = 0; pi < rows.length && probe < 30; pi++) {
+        pr = rows[pi] || [];
+        pv = String(pr[1] == null ? '' : pr[1]).trim();
+        if (!pv) continue;
+        probe++;
+        if (/^\d{9,12}$/.test(pv)) hitCode++;
+        var cv = String(pr[2] == null ? '' : pr[2]).replace(/[,，\s]/g, '');
+        if (cv) { probeC++; if (/^\d+(\.\d+)?$/.test(cv)) hitNum++; }
+      }
+      if (probe >= 2 && hitCode / probe >= 0.6) {
+        DEF = { no: 0, code: 1, name: 2, feat: 3, unit: 4, qty: 5 };
+        listMode = true;
+      } else if (probe >= 2 && probeC >= 2 && hitNum / probeC >= 0.6) {
+        DEF = { no: 0, name: 1, qty: 2, unit: 3, code: 4, feat: 5 };
+        listMode = false;
+      }
+    }
+
+    var out = [];
+    for (var i = start; i < rows.length; i++) {
+      var r = rows[i] || [];
+      var name = pick(r, col, 'name', DEF.name);
+      if (!name) {
+        /* 无序号列的老表格兜底：首列不是纯数字时才当名称 */
+        var c0 = String(r[0] == null ? '' : r[0]).trim();
+        if (c0 && !/^\d+(\.\d+)?$/.test(c0)) name = c0;
+      }
+      if (!name) continue;
+      if (/^(项目名称|清单名称|分部分项|序号|合计|小计)$/.test(name.replace(/\s/g, ''))) continue;
+      var qs = pick(r, col, 'qty', DEF.qty).replace(/[,，\s]/g, '');
+      var qty = parseFloat(qs);
+      var unit = pick(r, col, 'unit', DEF.unit);
+      var code = pick(r, col, 'code', DEF.code);
+      if (!/^\d{9,12}$/.test(code)) code = '';
+      out.push({
+        name: name,
+        qty: isNaN(qty) ? null : qty,
+        unit: unit,
+        listCode: code,
+        /* 投标模式把用户清单名称一并留存，造价模式该字段不参与计算 */
+        listName: listMode ? name : '',
+        feat: pick(r, col, 'feat', DEF.feat)
+      });
+    }
+
+    /* 投标模式的广联达清单里夹着分部标题行（A 列空、B 列是 4 位分部码、无工程量），
+       只要整表存在合法 9–12 位清单编码，就按「编码必须合法」剔除分部标题行；
+       整表都没有合法编码时才全量保留，避免非标准表被清空 */
+    if (listMode) {
+      var hasCode = false, k;
+      for (k = 0; k < out.length; k++) { if (out[k].listCode) { hasCode = true; break; } }
+      if (hasCode) {
+        var kept = [];
+        for (k = 0; k < out.length; k++) {
+          if (out[k].listCode) kept.push(out[k]);
+        }
+        kept.skipped = out.length - kept.length;
+        out = kept;
+      }
+    }
+    return out;
+  }
+
+  /* 投标模式：粘贴广联达清单导出 Excel 的 A–F 六列（Tab / 逗号 / 多空格分隔） */
+  function parseQtyPaste(text) {
+    var lines = String(text || '').split(/\r?\n/);
+    var rows = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (!line || !line.trim()) continue;
+      var cells = line.indexOf('\t') >= 0
+        ? line.split('\t')
+        : line.split(/\s*[,，]\s*|\s{2,}/);
+      rows.push(cells.map(function (x) { return String(x == null ? '' : x).trim(); }));
+    }
+    return rowsToQty(rows, null);
+  }
+
   function handleQtyFile(file) {
     var statusEl = $('qtyStatus');
     setStatus(statusEl, '正在解析工程量表…', 'info');
@@ -713,34 +813,16 @@ function esc(s) {
         var ws = wb.Sheets[wb.SheetNames[0]];
         var rows = XLSX.utils.sheet_to_json(ws, { header: 1, blankrows: false });
         var col = detectColumns(rows);
-        var start = col ? col.headRow + 1 : 0;
-        var out = [];
-        for (var i = start; i < rows.length; i++) {
-          var r = rows[i] || [];
-          var name = pick(r, col, 'name', 1);
-          if (!name) name = String(r[0] == null ? '' : r[0]).trim();
-          if (!name) continue;
-          if (/^(项目名称|清单名称|分部分项|序号|合\s*计|小\s*计)$/.test(name)) continue;
-          var qs = pick(r, col, 'qty', 2).replace(/[,，\s]/g, '');
-          var qty = parseFloat(qs);
-          var unit = pick(r, col, 'unit', 3);
-          var code = pick(r, col, 'code', 4);
-          if (!/^\d{9,12}$/.test(code)) code = '';
-          out.push({
-            name: name,
-            qty: isNaN(qty) ? null : qty,
-            unit: unit,
-            listCode: code,
-            listName: '',
-            feat: pick(r, col, 'feat', 5)
-          });
-        }
+        var out = rowsToQty(rows, col);
         state.qtyRows = out;
         renderQtyCard();
         if (!out.length) {
-          setStatus(statusEl, '未读到有效行，请确认表格 A列序号 / B列项目名称 / C列数量 / D列单位', 'error');
+          setStatus(statusEl, TB
+            ? '未读到有效行，请确认表格 A 序号 / B 清单编码 / C 项目名称 / D 项目特征 / E 计量单位 / F 工程量'
+            : '未读到有效行，请确认表格 A 序号 / B 项目名称 / C 数量 / D 单位', 'error');
         } else {
-          setStatus(statusEl, '已读取 ' + out.length + ' 条工程量', 'success');
+          var sk = out.skipped ? '（已跳过 ' + out.skipped + ' 行分部标题 / 无编码行）' : '';
+          setStatus(statusEl, '已读取 ' + out.length + ' 条' + (TB ? '招标清单' : '工程量') + sk, 'success');
         }
       } catch (e) {
         setStatus(statusEl, '表格解析失败：' + e.message, 'error');
@@ -753,14 +835,38 @@ function esc(s) {
     var card = $('qtyCard');
     if (!card) return;
     if (!state.qtyRows.length) { card.innerHTML = ''; card.style.display = 'none'; return; }
-    var html = '<div class="card-title">工程量（' + state.qtyRows.length + '）</div><div class="qty-list">';
-    for (var i = 0; i < Math.min(state.qtyRows.length, 200); i++) {
-      var r = state.qtyRows[i];
-      html += '<div class="qty-item"><span class="qty-name">' + esc(r.name) + '</span>' +
-        '<span class="qty-num">' + (r.qty != null ? r.qty : '—') + ' ' + esc(uLabel(r.unit)) + '</span></div>';
+    var n = state.qtyRows.length;
+    var lim = Math.min(n, 200);
+    var html, i, r;
+
+    if (TB) {
+      /* 投标模式：清单是招标方给的，原样列出来让用户核对编码 / 名称 / 特征 / 单位 / 工程量 */
+      html = '<div class="card-title">招标清单（' + n + '）</div>' +
+        '<div class="qty-list qty-list-tb">' +
+        '<div class="qty-th"><span>编码</span><span>项目名称</span><span>项目特征</span><span>工程量</span></div>';
+      for (i = 0; i < lim; i++) {
+        r = state.qtyRows[i];
+        html += '<div class="qty-item qty-item-tb">' +
+          '<span class="qty-code">' + esc(r.listCode || '—') + '</span>' +
+          '<span class="qty-name">' + esc(r.name) + '</span>' +
+          '<span class="qty-feat" title="' + esc(r.feat || '') + '">' + esc(r.feat || '—') + '</span>' +
+          '<span class="qty-num">' + (r.qty != null ? r.qty : '—') + ' ' + esc(uLabel(r.unit)) + '</span>' +
+          '</div>';
+      }
+      if (n > lim) html += '<div class="qty-more">… 共 ' + n + ' 条</div>';
+      html += '</div>';
+    } else {
+      /* 造价模式：用户只给名称 + 数量，清单编码由平台套 */
+      html = '<div class="card-title">工程量（' + n + '）</div><div class="qty-list">';
+      for (i = 0; i < lim; i++) {
+        r = state.qtyRows[i];
+        html += '<div class="qty-item"><span class="qty-name">' + esc(r.name) + '</span>' +
+          '<span class="qty-num">' + (r.qty != null ? r.qty : '—') + ' ' + esc(uLabel(r.unit)) + '</span></div>';
+      }
+      if (n > lim) html += '<div class="qty-more">… 共 ' + n + ' 条</div>';
+      html += '</div>';
     }
-    if (state.qtyRows.length > 200) html += '<div class="qty-more">… 共 ' + state.qtyRows.length + ' 条</div>';
-    html += '</div>';
+
     card.innerHTML = html;
     card.style.display = 'block';
   }
@@ -799,6 +905,49 @@ function esc(s) {
     }
     if (GS) document.body.classList.add('gs-mode');
     if (TB) document.body.classList.add('tb-mode');
+
+    /* 工程量输入口径按平台区分：造价平台 4 列，投标平台 6 列（广联达清单导出） */
+    var insStep3 = $('insStep3'), qtyTitle = $('qtyTitle'), qtyTag = $('qtyTag'),
+        qtyHint = $('qtyHint'), qtyUploadText = $('qtyUploadText'), pasteWrap = $('qtyPasteWrap');
+    if (TB) {
+      if (qtyTitle) qtyTitle.textContent = '招标工程量清单';
+      if (qtyTag) qtyTag.textContent = 'Excel / 粘贴';
+      if (qtyUploadText) qtyUploadText.textContent = '点击或拖拽上传招标清单 Excel';
+      if (qtyHint) qtyHint.textContent = 'A 序号 / B 清单编码 / C 项目名称 / D 项目特征 / E 计量单位 / F 工程量';
+      /* 投标模式三窗顺序是「清单 → 图纸 → 做法」，说明区整段重写，避免位置指代错乱 */
+      var insBody = $('insBody');
+      if (insBody) {
+        insBody.innerHTML =
+          '<p>① 左窗上传<strong>招标工程量清单</strong>（广联达清单导出 Excel：A 序号 / B 清单编码 / C 项目名称 / D 项目特征 / E 计量单位 / F 工程量），也可从 Excel 选中 A–F 六列直接粘贴。清单编码、名称、项目特征、计量单位、工程量<strong>原样照搬</strong>，平台只套定额子目与主材单价，不改你的清单。</p>' +
+          '<p>② 中窗上传<strong>图纸说明</strong>（可选，PDF / TXT / MD，可多选；有则做法判断更准）。</p>' +
+          '<p>③ 右窗上传<strong>营造、构造做法表</strong>（可选，PDF / Excel / TXT；有则构造层次更准，能识别找平、找坡、防水、网格布等分层做法）。</p>' +
+          '<p>④ 点「开始组价」，按清单项目名称匹配做法表部位 → 命中主材规则 → 取周长分档 → 套定额子目，输出综合单价。清单编码与项目特征保持你上传的原值，综合单价由广联达 / 建经软件自行合计。</p>';
+      }
+      if (pasteWrap) pasteWrap.style.display = 'block';
+      /* 标题与副标题也跟着投标口径走，避免浏览器标签页还写「图纸说明在前」 */
+      document.title = '装修专业智能组价 · 招标清单 / 图纸说明 / 营造做法表 三窗联动';
+      var subTitle = $('subTitle');
+      if (subTitle) subTitle.textContent = '招标工程量清单 · 图纸说明 · 营造做法表 三窗联动，清单原样照搬只套定额';
+      /* 图纸说明 / 做法表在投标模式下是「有则更准」的辅助输入，不是必填 */
+      var specTag = $('specTag'), methodTag = $('methodTag');
+      if (specTag) specTag.textContent = '可选 · PDF / TXT / MD';
+      if (methodTag) methodTag.textContent = '可选 · PDF / Excel / TXT';
+      /* 投标方是「先看清单、再套定额」：把清单窗口提到最前，编号跟着重排，
+         与造价平台「图纸 → 做法 → 工程量」的三窗顺序形成明显区别 */
+      var tri = document.querySelector('.tri-panel');
+      var pQty = $('panelQty'), pSpec = $('panelSpec'), pMethod = $('panelMethod');
+      if (tri && pQty && pSpec && pMethod) {
+        tri.insertBefore(pQty, pSpec);
+        var noQ = pQty.querySelector('.panel-no');
+        var noS = pSpec.querySelector('.panel-no');
+        var noM = pMethod.querySelector('.panel-no');
+        if (noQ) noQ.textContent = '1';
+        if (noS) noS.textContent = '2';
+        if (noM) noM.textContent = '3';
+      }
+    } else {
+      if (insStep3) insStep3.innerHTML = '③ 右窗上传<strong>工程量表格</strong>（Excel，A 序号 / B 项目名称 / C 数量 / D 单位可选）。只需给出项目名称与数量，清单编码与项目特征由平台按营造做法自动套用。';
+    }
     /* 投标模式：显示返回投标平台入口。
        在投标平台门户的 iframe 内嵌时（window.self !== window.top）不显示，
        避免 iframe 内套一层门户；此时用门户自带的返回按钮。 */
@@ -869,6 +1018,23 @@ function esc(s) {
       if ($('methodPasteText')) $('methodPasteText').value = '';
     });
 
+    /* 投标模式粘贴解析 */
+    var btnPasteParse = $('btnPasteParse');
+    if (btnPasteParse) btnPasteParse.addEventListener('click', function () {
+      var ta = $('qtyPaste');
+      var txt = ta ? ta.value : '';
+      if (!txt || !txt.trim()) { setStatus($('qtyStatus'), '请先粘贴清单内容', 'error'); return; }
+      var out = parseQtyPaste(txt);
+      if (!out.length) {
+        setStatus($('qtyStatus'), '未识别到有效行，请确认已粘贴 A–F 六列（序号 / 清单编码 / 名称 / 项目特征 / 单位 / 工程量）', 'error');
+        return;
+      }
+      state.qtyRows = out;
+      renderQtyCard();
+      var sk2 = out.skipped ? '（已跳过 ' + out.skipped + ' 行分部标题 / 无编码行）' : '';
+      setStatus($('qtyStatus'), '已从粘贴内容读取 ' + out.length + ' 条招标清单' + sk2, 'success');
+    });
+
     /* 按钮 */
     var runBtn = $('runBtn');
     if (runBtn) runBtn.addEventListener('click', run);
@@ -885,7 +1051,7 @@ function esc(s) {
         var el = $(id);
         if (el) { el.textContent = ''; el.className = 'status'; }
       });
-      ['specPasteText', 'methodPasteText'].forEach(function (id) {
+      ['specPasteText', 'methodPasteText', 'qtyPaste'].forEach(function (id) {
         var el = $(id);
         if (el) el.value = '';
       });
@@ -904,7 +1070,9 @@ function esc(s) {
     findRule: findRule, basePrice: basePrice, libCode: libCode, buildRows: buildRows,
     setQty: function (rows) { state.qtyRows = rows; },
     setMethod: function (rows) { state.methodRows = rows; },
-    setSpec: function (t) { state.specText = t; state.specParsed = P.spec(t); }
+    setSpec: function (t) { state.specText = t; state.specParsed = P.spec(t); },
+    parseQtyPaste: parseQtyPaste, rowsToQty: rowsToQty, QTY_DEF: QTY_DEF,
+    renderQtyCard: renderQtyCard
   };
 
   if (document.readyState === 'loading') {

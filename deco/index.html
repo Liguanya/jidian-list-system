@@ -12,10 +12,10 @@
 
   <div class="header">
     <h1>装修专业智能组价</h1>
-    <p class="sub">图纸说明 · 营造做法表 · 工程量表 三窗联动，自动匹配清单与定额</p>
+    <p class="sub" id="subTitle">图纸说明 · 营造做法表 · 工程量表 三窗联动，自动匹配清单与定额</p>
     <div class="header-meta">
       <span class="mode-tag" id="modeTag">预算模式（清单+定额）</span>
-      <span class="ver">build 20261221e</span>
+      <span class="ver">build 20261221f</span>
       <a class="ver back-link" id="backBid" href="https://liguanya.github.io/bid-list-quota/" style="display:none;">← 返回投标平台</a>
     </div>
   </div>
@@ -24,10 +24,10 @@
 
     <div class="instructions">
       <div class="ins-title">使用说明</div>
-      <div class="ins-body">
+      <div class="ins-body" id="insBody">
         <p>① 左窗上传<strong>图纸说明</strong>（PDF / TXT / MD，可多选；图片型图纸请把说明文字复制粘贴到下方文本框）。</p>
         <p>② 中窗上传<strong>营造、构造做法表</strong>（PDF / Excel / TXT，也支持直接粘贴表格）。系统按部位归集构造层次，组价时只在该部位的层次内识别找平、找坡、防水、网格布等做法。</p>
-        <p>③ 右窗上传<strong>工程量表格</strong>（Excel，A列序号 / B列项目名称 / C列数量 / D列单位）。</p>
+        <p id="insStep3">③ 右窗上传<strong>工程量表格</strong>（Excel，A 序号 / B 项目名称 / C 数量 / D 单位可选）。</p>
         <p>④ 点「开始组价」，按项目名称匹配做法表部位 → 命中主材规则 → 取周长分档 → 叠加构造层定额。</p>
       </div>
       <div class="ins-price">价格参考：天津市当月最新信息价以及市场价</div>
@@ -41,11 +41,11 @@
     <div class="tri-panel">
 
       <!-- 窗口 1：图纸说明 -->
-      <div class="panel">
+      <div class="panel" id="panelSpec">
         <div class="panel-head">
           <span class="panel-no">1</span>
           <span class="panel-title">图纸说明</span>
-          <span class="panel-hint">PDF / TXT / MD</span>
+          <span class="panel-hint" id="specTag">PDF / TXT / MD</span>
         </div>
         <div class="upload-area" id="specArea">
           <input type="file" id="specFile" multiple accept=".pdf,.txt,.md,.csv">
@@ -66,11 +66,11 @@
       </div>
 
       <!-- 窗口 2：营造做法表 -->
-      <div class="panel">
+      <div class="panel" id="panelMethod">
         <div class="panel-head">
           <span class="panel-no">2</span>
           <span class="panel-title">营造、构造做法表</span>
-          <span class="panel-hint">PDF / Excel / TXT</span>
+          <span class="panel-hint" id="methodTag">PDF / Excel / TXT</span>
         </div>
         <div class="upload-area" id="methodArea">
           <input type="file" id="methodFile" multiple accept=".pdf,.xlsx,.xls,.txt,.md,.csv">
@@ -91,17 +91,26 @@
       </div>
 
       <!-- 窗口 3：工程量 -->
-      <div class="panel">
+      <div class="panel" id="panelQty">
         <div class="panel-head">
           <span class="panel-no">3</span>
-          <span class="panel-title">工程量表格</span>
-          <span class="panel-hint">Excel</span>
+          <span class="panel-title" id="qtyTitle">工程量表格</span>
+          <span class="panel-hint" id="qtyTag">Excel</span>
         </div>
         <div class="upload-area" id="uploadArea">
           <input type="file" id="excelFile" accept=".xlsx,.xls">
           <div class="upload-icon">📊</div>
-          <div class="upload-text">点击或拖拽上传工程量表</div>
-          <div class="upload-hint">A序号 / B项目名称 / C数量 / D单位</div>
+          <div class="upload-text" id="qtyUploadText">点击或拖拽上传工程量表</div>
+          <div class="upload-hint" id="qtyHint">A 序号 / B 项目名称 / C 数量 / D 单位（可选）</div>
+        </div>
+        <!-- 投标模式：与投标平台一致，支持从广联达清单导出 Excel 直接粘贴 A–F 六列 -->
+        <div class="qty-paste" id="qtyPasteWrap" style="display:none;">
+          <div class="qty-paste-head">或从广联达清单导出 Excel 选中 <b>A–F 六列</b>，Ctrl+C 后粘贴到这里</div>
+          <textarea id="qtyPaste" spellcheck="false" placeholder="1&#9;031001001001&#9;楼地面 地砖&#9;1.20厚1:3水泥砂浆找平 2.10厚防滑地砖&#9;㎡&#9;326.5"></textarea>
+          <div class="qty-paste-foot">
+            <button class="qty-paste-btn" type="button" id="btnPasteParse">解析粘贴内容</button>
+            <span class="qty-paste-note">Tab / 逗号分隔均可；清单编码与项目特征原样保留</span>
+          </div>
         </div>
         <div class="spec-status" id="qtyStatus"></div>
         <div class="spec-card" id="qtyCard" style="display:none;"></div>
@@ -151,7 +160,7 @@
   </div>
 
   <div class="site-foot">
-    <p class="sf-line">官方入口：<a href="https://liguanya.github.io/jidian-list-system/deco/" target="_blank" rel="noopener">liguanya.github.io/jidian-list-system/deco</a><span class="sf-sep">|</span>构建版本 build 20261221e<span class="sf-sep">|</span>最后更新 2026-12-21</p>
+    <p class="sf-line">官方入口：<a href="https://liguanya.github.io/jidian-list-system/deco/" target="_blank" rel="noopener">liguanya.github.io/jidian-list-system/deco</a><span class="sf-sep">|</span>构建版本 build 20261221f<span class="sf-sep">|</span>最后更新 2026-12-21</p>
     <p class="sf-line sf-dim">三平台入口：预算 <code>?</code> · 概算 <code>?mode=gs</code> · 投标 <code>?mode=tb</code><span class="sf-sep">|</span>天津 2020 基价库 18733 条<span class="sf-sep">|</span>主材按市场价，综合单价由广联达 / 建经软件自行合计</p>
   </div>
 

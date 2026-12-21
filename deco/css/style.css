@@ -713,6 +713,84 @@ td.cell-qname { white-space: normal; min-width: 150px; word-break: break-word; }
 }
 .qty-more { font-size: 11px; color: #9aa8ae; padding: 6px 0; }
 
+/* 投标模式：粘贴区（造价模式不显示，两平台界面区别之一） */
+.qty-paste { margin-top: 10px; }
+.qty-paste-head {
+    font-size: 11px;
+    color: #6b7c85;
+    line-height: 1.6;
+    margin-bottom: 6px;
+}
+.qty-paste-head b { color: #a1662f; }
+.qty-paste textarea {
+    width: 100%;
+    min-height: 96px;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-family: Consolas, Monaco, monospace;
+    line-height: 1.7;
+    color: #3c4b52;
+    background: #fdfbf8;
+    border: 1px dashed #e3cdb2;
+    border-radius: 6px;
+    resize: vertical;
+    outline: none;
+}
+.qty-paste textarea:focus { border-color: #a1662f; background: #fff; }
+.qty-paste-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+.qty-paste-note { font-size: 11px; color: #9aa8ae; }
+.qty-paste-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+    color: #fff;
+    background: #a1662f;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.qty-paste-btn:hover { background: #7d4e23; }
+
+/* 投标模式清单预览：四列对齐，与造价模式的「名称 + 数量」两列明显不同 */
+.qty-list-tb { max-height: 280px; }
+.qty-th,
+.qty-item-tb {
+    display: grid;
+    grid-template-columns: 104px 1fr 1fr 88px;
+    gap: 8px;
+    align-items: baseline;
+}
+.qty-th {
+    padding: 4px 0 6px;
+    font-size: 11px;
+    color: #8b9aa2;
+    border-bottom: 1px solid #eef3f5;
+    position: sticky;
+    top: 0;
+    background: #fff;
+}
+.qty-item-tb { border-bottom: 1px dotted #eef3f5; }
+.qty-item-tb .qty-code {
+    font-family: Consolas, Monaco, monospace;
+    font-size: 11px;
+    color: #a1662f;
+    word-break: break-all;
+}
+.qty-item-tb .qty-feat {
+    font-size: 11px;
+    color: #7c8b93;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.qty-item-tb .qty-num { text-align: right; }
+
 /* ---------------- 结果表 ---------------- */
 .table-scroll {
     width: 100%;
