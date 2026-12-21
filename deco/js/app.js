@@ -24,6 +24,17 @@
     items: []
   };
 
+  /* 信息价期号：天津造价信息 2026 年各期。装修主材属期刊「装饰装修材料」栏目，
+     目前只提取到最新一期（2026 年第 10 期）；其余期次数据到位后按同一结构追加即可自动生效，
+     不需要再改界面与逻辑。 */
+  var PERIODS = [
+    { period: '2026-10', label: '2026年第10期（10月）· 最新' }
+  ];
+
+  /* 导出格式：guanglianda = 广联达；jianjing = 建经科技
+     默认值按平台走（预算→广联达、概算→建经、投标→广联达），用户可在顶部控制栏随时切换 */
+  var SOFTWARE = TB ? 'guanglianda' : (GS ? 'jianjing' : 'guanglianda');
+
   /* ---------------- 工具 ---------------- */
   function $(id) { return document.getElementById(id); }
   function uLabel(u) {
@@ -408,7 +419,7 @@ function esc(s) {
         (it.fb ? '<span class="tag tag-fb">补项</span>' : '') + '</td>' +
         (GS ? '' : '<td class="col-feat">' + esc(it.feat) + '</td>') +
         '<td class="col-quota">' + quotaHtml.join('') + '</td>' +
-        '<td class="col-mat">' + (it.matPrice != null ? it.matPrice.toFixed(2) : '—') +
+        '<td class="col-mat">' + (it.matPrice != null ? it.matPrice.toFixed(2) + '<span class="tag tag-market">市场价</span>' : '—') +
         (it.matName ? '<div class="mat-name">' + esc(it.matName) + '</div>' : '') + '</td>' +
         '<td class="col-qty">' + (it.qty != null ? it.qty : '') + '</td>' +
         '<td>' + esc(uLabel(it.unit)) + '</td>' +
@@ -423,11 +434,11 @@ function esc(s) {
     var sum = $('summary');
     if (sum) {
       sum.innerHTML =
-        '<div class="summary-card"><div class="s-label">清单条数</div><div class="s-value">' + items.length + '</div></div>' +
-        '<div class="summary-card"><div class="s-label">补项</div><div class="s-value">' + fbCount + '</div></div>' +
-        '<div class="summary-card"><div class="s-label">需核对</div><div class="s-value">' + warnCount + '</div></div>' +
-        '<div class="summary-card"><div class="s-label">主材合计（元）</div><div class="s-value">' + totalMat.toFixed(2) + '</div></div>' +
-        '<div class="summary-card"><div class="s-label">定额基价合计（元）</div><div class="s-value">' + totalQuota.toFixed(2) +
+        '<div class="summary-card"><div class="number">' + items.length + '</div><div class="label">清单条数</div></div>' +
+        '<div class="summary-card amber"><div class="number">' + fbCount + '</div><div class="label">补项</div></div>' +
+        '<div class="summary-card amber"><div class="number">' + warnCount + '</div><div class="label">需核对</div></div>' +
+        '<div class="summary-card green"><div class="number">' + totalMat.toFixed(2) + '</div><div class="label">主材合计（元）</div></div>' +
+        '<div class="summary-card"><div class="number">' + totalQuota.toFixed(2) + '</div><div class="label">定额基价合计（元）' +
         '<span class="s-note">' + (mismatch ? '含单位不一致项，已跳过折算' : '按定额计量单位折算') + '</span></div></div>';
       sum.style.display = 'flex';
     }
@@ -442,45 +453,42 @@ function esc(s) {
   function buildRows() {
     var out = [];
     var n = 0;
+    var JJ = SOFTWARE === 'jianjing';
     for (var i = 0; i < state.items.length; i++) {
       var it = state.items[i];
       for (var q = 0; q < it.quotas.length; q++) {
         var qt = it.quotas[q];
         n++;
         var qn = quotaName(qt.code, qt.name);
-        var qu = quotaUnit(qt.code, qt.unit);
         var eu = it.unit || '';                  // 导出用工程量单位
         var mp = q === 0 && it.matPrice != null ? it.matPrice : '';
-        if (GS) {
-          /* 概算：建经 8 列，无清单编码/项目特征 */
+        var qv = it.qty != null ? it.qty : '';
+        if (JJ) {
+          /* 建经科技 8 列：预算 / 概算 / 投标通用，不含清单编码与项目特征 */
           out.push([
             n, it.name,
             qt.code, qn,
-            mp,
-            it.qty != null ? it.qty : '',
-            eu,
+            mp, qv, eu,
             it.source || ''
           ]);
         } else if (TB) {
-          /* 投标：保留用户清单编码/项目特征，只套定额 —— 广联达 15 列 */
+          /* 广联达 15 列（投标）：保留用户清单编码与项目特征，只套定额 */
           out.push([
             n, it.name, '', it.matName || '', '', '',
-            '', it.qty != null ? it.qty : '',
+            '', qv,
             it.listCode, '', qn,
             it.feat || '',
-            eu, it.qty != null ? it.qty : '',
+            eu, qv,
             mp
           ]);
         } else {
-          /* 预算：广联达 10 列 */
+          /* 广联达 10 列（预算 / 概算）：概算不输出清单编码与项目特征 */
           out.push([
-            n, it.listCode, it.name,
+            n, GS ? '' : it.listCode, it.name,
             it.spec || '',
             qt.code, qn,
-            mp,
-            it.qty != null ? it.qty : '',
-            eu,
-            it.feat || ''
+            mp, qv, eu,
+            GS ? '' : (it.feat || '')
           ]);
         }
       }
@@ -493,20 +501,25 @@ function esc(s) {
     var rows = buildRows();
     var header;
     var fname;
+    var JJ = SOFTWARE === 'jianjing';
+    var modeName = TB ? '投标' : (GS ? '概算' : '预算');
     var d = new Date();
     var ymd = '' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
 
-    if (GS) {
+    if (JJ) {
+      /* 建经科技 8 列 */
       header = ['序号', '项目名称', '定额编码', '定额名称', '主材价格', '数量', '单位', '做法来源'];
-      fname = '装修概算组价_建经_' + ymd + '.xlsx';
+      fname = '装修' + modeName + '组价_建经_' + ymd + '.xlsx';
     } else if (TB) {
+      /* 广联达 15 列（投标） */
       header = ['序号', '项目名称', '类型', '材质', '型号', '规格', '截面mm2', '工程量',
         '项目编码', '类型', '名称', '项目特征', '单位', '工程量', '主材单价'];
-      fname = '装修清单定额报价表_广联达_' + ymd + '.xlsx';
+      fname = '装修投标清单报价表_广联达_' + ymd + '.xlsx';
     } else {
+      /* 广联达 10 列（预算 / 概算） */
       header = ['序号', '清单编码', '项目名称', '强度等级', '定额编码', '定额名称',
         '主材价格', '数量', '单位', '项目特征'];
-      fname = '装修清单定额报价表_广联达_' + ymd + '.xlsx';
+      fname = '装修' + modeName + '清单定额报价表_广联达_' + ymd + '.xlsx';
     }
 
     var aoa = [header].concat(rows);
@@ -1040,6 +1053,34 @@ function esc(s) {
     if (runBtn) runBtn.addEventListener('click', run);
     var exportBtn = $('exportBtn');
     if (exportBtn) exportBtn.addEventListener('click', exportExcel);
+
+    /* 信息价期号下拉：默认最新一期 */
+    var periodSelect = $('periodSelect');
+    if (periodSelect) {
+      var opts = [];
+      for (var pi = 0; pi < PERIODS.length; pi++) {
+        opts.push('<option value="' + PERIODS[pi].period + '">' + esc(PERIODS[pi].label) + '</option>');
+      }
+      periodSelect.innerHTML = opts.join('');
+      periodSelect.value = PERIODS[PERIODS.length - 1].period;
+    }
+
+    /* 导出格式：默认按平台预置，用户可随时切换，导出时按当前选择出列 */
+    var radios = document.querySelectorAll('input[name="software"]');
+    for (var ri = 0; ri < radios.length; ri++) {
+      if (radios[ri].value === SOFTWARE) radios[ri].checked = true;
+      radios[ri].addEventListener('change', function () {
+        if (!this.checked) return;
+        SOFTWARE = this.value;
+        var sb = $('statusBar');
+        if (sb && state.items.length) {
+          var tip = SOFTWARE === 'jianjing'
+            ? '导出格式已切换为「建经科技」8 列（序号 / 项目名称 / 定额编码 / 定额名称 / 主材价格 / 数量 / 单位 / 做法来源），点导出即按此格式生成'
+            : '导出格式已切换为「广联达」' + (TB ? '15 列，保留你的清单编码与项目特征' : (GS ? '10 列，概算不输出清单编码与项目特征' : '10 列，含清单编码与项目特征')) + '，点导出即按此格式生成';
+          setStatus(sb, tip, 'info');
+        }
+      });
+    }
     var resetBtn = $('resetBtn');
     if (resetBtn) resetBtn.addEventListener('click', function () {
       state = { specText: '', specParsed: null, methodRows: [], qtyRows: [], items: [] };
@@ -1072,7 +1113,10 @@ function esc(s) {
     setMethod: function (rows) { state.methodRows = rows; },
     setSpec: function (t) { state.specText = t; state.specParsed = P.spec(t); },
     parseQtyPaste: parseQtyPaste, rowsToQty: rowsToQty, QTY_DEF: QTY_DEF,
-    renderQtyCard: renderQtyCard
+    renderQtyCard: renderQtyCard,
+    getSoftware: function () { return SOFTWARE; },
+    setSoftware: function (v) { SOFTWARE = v; },
+    PERIODS: PERIODS
   };
 
   if (document.readyState === 'loading') {

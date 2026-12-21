@@ -15,7 +15,7 @@
     <p class="sub" id="subTitle">图纸说明 · 营造做法表 · 工程量表 三窗联动，自动匹配清单与定额</p>
     <div class="header-meta">
       <span class="mode-tag" id="modeTag">预算模式（清单+定额）</span>
-      <span class="ver">build 20261221g</span>
+      <span class="ver">build 20261221h</span>
       <a class="ver back-link" id="backBid" href="https://liguanya.github.io/bid-list-quota/" style="display:none;">← 返回投标平台</a>
     </div>
   </div>
@@ -23,18 +23,31 @@
   <div class="content">
 
     <div class="instructions">
-      <div class="ins-title">使用说明</div>
+      <div class="ins-title">📋 使用说明与价格参考</div>
       <div class="ins-body" id="insBody">
         <p>① 左窗上传<strong>图纸说明</strong>（PDF / TXT / MD，可多选；图片型图纸请把说明文字复制粘贴到下方文本框）。</p>
         <p>② 中窗上传<strong>营造、构造做法表</strong>（PDF / Excel / TXT，也支持直接粘贴表格）。系统按部位归集构造层次，组价时只在该部位的层次内识别找平、找坡、防水、网格布等做法。</p>
         <p id="insStep3">③ 右窗上传<strong>工程量表格</strong>（Excel，A 序号 / B 项目名称 / C 数量 / D 单位可选）。</p>
         <p>④ 点「开始组价」，按项目名称匹配做法表部位 → 命中主材规则 → 取周长分档 → 叠加构造层定额。</p>
       </div>
-      <div class="ins-price">价格参考：天津市当月最新信息价以及市场价</div>
+      <div class="ins-price">价格参考：天津市当月最新信息价以及市场价——主材按市场参考价（含税到场价、不含安装费，可在 <code>data/deco-price.js</code> 调整）；顶部可切换信息价期号与导出格式</div>
     </div>
 
     <div class="gs-tip" id="gsTip" style="display:none;">
       <strong>概算 / 投标模式</strong>：本模式不输出清单编码与项目特征，只输出定额编码、定额名称与主材单价，综合单价由广联达 / 建经软件自行合计。
+    </div>
+
+    <!-- ================= 顶部控制栏：信息价期号 + 导出格式 ================= -->
+    <div class="control-bar">
+      <div class="ctl-group">
+        <label>📅 信息价期号：</label>
+        <select id="periodSelect"></select>
+      </div>
+      <div class="ctl-group">
+        <label>📂 导出格式：</label>
+        <label class="ctl-radio"><input type="radio" name="software" value="guanglianda" checked>广联达</label>
+        <label class="ctl-radio"><input type="radio" name="software" value="jianjing">建经科技</label>
+      </div>
     </div>
 
     <!-- ================= 三窗口 ================= -->
@@ -120,8 +133,8 @@
 
     <!-- ================= 操作 ================= -->
     <div class="btn-group">
-      <button class="btn btn-primary" id="runBtn" disabled>开始组价</button>
-      <button class="btn btn-secondary" id="resetBtn">重置</button>
+      <button class="btn btn-primary" id="runBtn" disabled>▶️ 开始组价</button>
+      <button class="btn btn-secondary" id="resetBtn">🔄 重置</button>
     </div>
 
     <div class="status" id="statusBar"></div>
@@ -133,9 +146,10 @@
       <div class="result-header">
         <h2>组价结果</h2>
         <div class="btn-group" id="btnGroup" style="display:none;">
-          <button class="btn btn-export" id="exportBtn">导出 Excel</button>
+          <button class="btn btn-export" id="exportBtn">📥 导出 Excel</button>
         </div>
       </div>
+      <p class="legend">说明：<span class="tag tag-market">市场价</span>=主材按市场参考价（含税到场价、不含安装费，可在 <code>data/deco-price.js</code> 调整）；<span class="tag tag-layer">构造层</span>=按做法表逐层叠加的定额；<span class="tag tag-part">单位折算</span>=定额计量单位与清单单位不同已折算；<span class="tag tag-pending">基价待补</span>=该定额在 2020 基价库中无基价，需核对；<span class="tag tag-fb">补项</span>=未命中清单定额规则，按补项兜底；⚠️黄色行请人工核对。</p>
       <div class="table-scroll">
         <table>
           <thead>
@@ -160,8 +174,8 @@
   </div>
 
   <div class="site-foot">
-    <p class="sf-line">官方入口：<a href="https://liguanya.github.io/jidian-list-system/deco/" target="_blank" rel="noopener">liguanya.github.io/jidian-list-system/deco</a><span class="sf-sep">|</span>构建版本 build 20261221g<span class="sf-sep">|</span>最后更新 2026-12-21</p>
-    <p class="sf-line sf-dim">三平台入口：预算 <code>?</code> · 概算 <code>?mode=gs</code> · 投标 <code>?mode=tb</code><span class="sf-sep">|</span>天津 2020 基价库 18733 条<span class="sf-sep">|</span>主材按市场价，综合单价由广联达 / 建经软件自行合计</p>
+    <p class="sf-line">官方入口：<a href="https://liguanya.github.io/jidian-list-system/deco/" target="_blank" rel="noopener">liguanya.github.io/jidian-list-system/deco</a><span class="sf-sep">|</span>构建版本 build 20261221h<span class="sf-sep">|</span>最后更新 2026-12-21</p>
+    <p class="sf-line sf-dim">三平台入口：预算 <code>?</code> · 概算 <code>?mode=gs</code> · 投标 <code>?mode=tb</code><span class="sf-sep">|</span>天津 2020 基价库 18733 条<span class="sf-sep">|</span>主材按市场参考价，信息价期号可切，综合单价由广联达 / 建经软件自行合计</p>
   </div>
 
 </div>

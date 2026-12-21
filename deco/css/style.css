@@ -271,6 +271,41 @@ tr:hover {
     color: #721c24;
 }
 
+/* ===== 顶部控制栏：信息价期号 + 导出格式（与其他专业站同一套样式） ===== */
+.control-bar {
+    background: linear-gradient(135deg, #1a5e63 0%, #0d3d44 100%);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    flex-wrap: wrap;
+}
+.control-bar .ctl-group { display: flex; align-items: center; gap: 10px; }
+.control-bar label { color: #fff; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.control-bar .ctl-radio { font-weight: 400 !important; cursor: pointer; }
+.control-bar select {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: none;
+    font-size: 14px;
+    min-width: 200px;
+    background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%231a5e63'/></svg>") no-repeat right 10px center;
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 28px;
+    color: #0d3d44;
+    cursor: pointer;
+}
+.control-bar input[type="radio"] { transform: scale(1.15); margin-right: 4px; accent-color: #2bb3a0; cursor: pointer; }
+.control-bar .ctl-note { color: #b8d8da; font-size: 12px; }
+
+/* 结果区图例 */
+.legend { font-size: 12px; color: #7d8f96; margin: 0 0 12px; line-height: 1.95; }
+.legend code { background: #f2f6f7; padding: 1px 5px; border-radius: 3px; font-size: 11px; color: #33525a; }
+
 .summary {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -288,6 +323,10 @@ tr:hover {
 
 .summary-card.green {
     background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);
+}
+
+.summary-card.amber {
+    background: linear-gradient(135deg, #b9770e 0%, #7e5109 100%);
 }
 
 .summary-card .number {
@@ -475,6 +514,14 @@ td.cell-qname { white-space: normal; min-width: 150px; word-break: break-word; }
     border-top: 1px dashed #dbe5e9;
     font-size: 12px;
     color: #7b8b93;
+}
+
+.instructions .ins-price code {
+    background: #f2f6f7;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+    color: #33525a;
 }
 
 /* 概算 / 投标提示条 */
@@ -873,6 +920,7 @@ td.col-lc { white-space: nowrap; font-family: Consolas, Monaco, monospace; font-
 }
 .tag-layer { background: #e3f2fd; color: #1565c0; }
 .tag-pending { background: #eee; color: #888; }
+.tag-market { background: #e8eaf6; color: #283593; }
 .tag-fb { background: #fff4e5; color: #b26a00; margin-left: 6px; }
 .tag-part { background: #e8f5e9; color: #2e7d32; font-weight: 500; }
 
