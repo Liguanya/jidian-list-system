@@ -740,6 +740,9 @@ body.tb-mode .tri-panel {
     border-radius: 6px;
     resize: vertical;
     outline: none;
+    /* 六列 Tab 内容一行一条，不折行，超出横向滚动 */
+    white-space: pre;
+    overflow-x: auto;
 }
 .qty-paste textarea:focus { border-color: #a1662f; background: #fff; }
 .qty-paste-foot {
