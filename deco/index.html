@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>装修专业智能组价 · 图纸说明 / 营造做法表 / 工程量 三窗联动</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <h1>装修专业智能组价</h1>
+    <p class="sub">图纸说明 · 营造做法表 · 工程量表 三窗联动，自动匹配清单与定额</p>
+    <div class="header-meta">
+      <span class="mode-tag" id="modeTag">预算模式（清单+定额）</span>
+      <span class="ver">build 20261221d</span>
+      <a class="ver back-link" id="backBid" href="https://liguanya.github.io/bid-list-quota/" style="display:none;">← 返回投标平台</a>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <div class="instructions">
+      <div class="ins-title">使用说明</div>
+      <div class="ins-body">
+        <p>① 左窗上传<strong>图纸说明</strong>（PDF / TXT / MD，可多选；图片型图纸请把说明文字复制粘贴到下方文本框）。</p>
+        <p>② 中窗上传<strong>营造、构造做法表</strong>（PDF / Excel / TXT，也支持直接粘贴表格）。系统按部位归集构造层次，组价时只在该部位的层次内识别找平、找坡、防水、网格布等做法。</p>
+        <p>③ 右窗上传<strong>工程量表格</strong>（Excel，A列序号 / B列项目名称 / C列数量 / D列单位）。</p>
+        <p>④ 点「开始组价」，按项目名称匹配做法表部位 → 命中主材规则 → 取周长分档 → 叠加构造层定额。</p>
+      </div>
+      <div class="ins-price">价格参考：天津市当月最新信息价以及市场价</div>
+    </div>
+
+    <div class="gs-tip" id="gsTip" style="display:none;">
+      <strong>概算 / 投标模式</strong>：本模式不输出清单编码与项目特征，只输出定额编码、定额名称与主材单价，综合单价由广联达 / 建经软件自行合计。
+    </div>
+
+    <!-- ================= 三窗口 ================= -->
+    <div class="tri-panel">
+
+      <!-- 窗口 1：图纸说明 -->
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-no">1</span>
+          <span class="panel-title">图纸说明</span>
+          <span class="panel-hint">PDF / TXT / MD</span>
+        </div>
+        <div class="upload-area" id="specArea">
+          <input type="file" id="specFile" multiple accept=".pdf,.txt,.md,.csv">
+          <div class="upload-icon">📄</div>
+          <div class="upload-text">点击或拖拽上传图纸说明</div>
+          <div class="upload-hint">支持多选，自动提取文字</div>
+        </div>
+        <div class="spec-status" id="specStatus"></div>
+        <details class="paste-box" id="specPasteBox">
+          <summary>或粘贴说明文字</summary>
+          <textarea id="specPasteText" rows="5" placeholder="从 CAD、PDF 阅读器或快速看图中全选复制说明文字，粘贴到这里。"></textarea>
+          <div class="paste-btns">
+            <button type="button" class="btn-mini" id="specPasteBtn">解析这段文字</button>
+            <button type="button" class="btn-mini ghost" id="specPasteClear">清空</button>
+          </div>
+        </details>
+        <div class="spec-card" id="specCard" style="display:none;"></div>
+      </div>
+
+      <!-- 窗口 2：营造做法表 -->
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-no">2</span>
+          <span class="panel-title">营造、构造做法表</span>
+          <span class="panel-hint">PDF / Excel / TXT</span>
+        </div>
+        <div class="upload-area" id="methodArea">
+          <input type="file" id="methodFile" multiple accept=".pdf,.xlsx,.xls,.txt,.md,.csv">
+          <div class="upload-icon">🧱</div>
+          <div class="upload-text">点击或拖拽上传做法表</div>
+          <div class="upload-hint">按部位自动归集构造层次</div>
+        </div>
+        <div class="spec-status" id="methodStatus"></div>
+        <details class="paste-box">
+          <summary>或粘贴做法表</summary>
+          <textarea id="methodPasteText" rows="5" placeholder="支持三种格式：&#10;① 部位[TAB]做法1[TAB]做法2（Excel 直接粘贴）&#10;② 部位：做法1；做法2&#10;③ 部位单独一行，下面逐行写层次"></textarea>
+          <div class="paste-btns">
+            <button type="button" class="btn-mini" id="methodPasteBtn">解析做法表</button>
+            <button type="button" class="btn-mini ghost" id="methodPasteClear">清空</button>
+          </div>
+        </details>
+        <div class="spec-card" id="methodCard" style="display:none;"></div>
+      </div>
+
+      <!-- 窗口 3：工程量 -->
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-no">3</span>
+          <span class="panel-title">工程量表格</span>
+          <span class="panel-hint">Excel</span>
+        </div>
+        <div class="upload-area" id="uploadArea">
+          <input type="file" id="excelFile" accept=".xlsx,.xls">
+          <div class="upload-icon">📊</div>
+          <div class="upload-text">点击或拖拽上传工程量表</div>
+          <div class="upload-hint">A序号 / B项目名称 / C数量 / D单位</div>
+        </div>
+        <div class="spec-status" id="qtyStatus"></div>
+        <div class="spec-card" id="qtyCard" style="display:none;"></div>
+      </div>
+
+    </div>
+
+    <!-- ================= 操作 ================= -->
+    <div class="btn-group">
+      <button class="btn btn-primary" id="runBtn" disabled>开始组价</button>
+      <button class="btn btn-secondary" id="resetBtn">重置</button>
+    </div>
+
+    <div class="status" id="statusBar"></div>
+
+    <div class="summary" id="summary" style="display:none;"></div>
+
+    <!-- ================= 结果 ================= -->
+    <div class="table-container" id="resultArea" style="display:none;">
+      <div class="result-header">
+        <h2>组价结果</h2>
+        <div class="btn-group" id="btnGroup" style="display:none;">
+          <button class="btn btn-export" id="exportBtn">导出 Excel</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:50px;">序号</th>
+              <th class="col-lc" style="width:110px;">清单编码</th>
+              <th style="width:200px;">项目名称</th>
+              <th class="col-feat" style="width:240px;">项目特征</th>
+              <th style="width:320px;">定额编码 / 名称</th>
+              <th style="width:100px;">主材单价</th>
+              <th style="width:90px;">工程量</th>
+              <th style="width:60px;">单位</th>
+              <th style="width:110px;">做法来源</th>
+              <th style="width:180px;">核对提示</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="site-foot">
+    <p class="sf-line">官方入口：<a href="https://liguanya.github.io/jidian-list-system/deco/" target="_blank" rel="noopener">liguanya.github.io/jidian-list-system/deco</a><span class="sf-sep">|</span>构建版本 build 20261221d<span class="sf-sep">|</span>最后更新 2026-12-21</p>
+    <p class="sf-line sf-dim">三平台入口：预算 <code>?</code> · 概算 <code>?mode=gs</code> · 投标 <code>?mode=tb</code><span class="sf-sep">|</span>天津 2020 基价库 18733 条<span class="sf-sep">|</span>主材按市场价，综合单价由广联达 / 建经软件自行合计</p>
+  </div>
+
+</div>
+
+<script src="js/xlsx.full.min.js"></script>
+<script src="js/pdf.min.js"></script>
+<script src="data/quota-base-2020.js"></script>
+<script src="js/quota-lookup.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/parse.js"></script>
+<script src="data/deco-price.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
