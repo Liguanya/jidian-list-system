@@ -5,13 +5,20 @@
 
 ## 三平台入口
 
+本站部署在造价门户子目录 `https://liguanya.github.io/jidian-list-system/deco/`，三个入口：
+
 | 平台 | 入口 | 行为 |
 |---|---|---|
-| 预算智能组价 | `index.html` | 清单编码 + 项目特征 + 定额，广联达 10 列导出 |
-| 概算智能组价 | `index.html?mode=gs` | 只出定额，不套清单编码与项目特征，建经 8 列导出 |
-| 智能投标组价 | `index.html?mode=tb` | 保留用户上传的清单编码 / 项目特征 / 数量，只套定额，广联达 15 列导出 |
+| 预算智能组价 | `https://liguanya.github.io/jidian-list-system/deco/` | 清单编码 + 项目特征 + 定额，广联达 10 列导出 |
+| 概算智能组价 | `.../deco/?mode=gs` | 只出定额，不套清单编码与项目特征，建经 8 列导出 |
+| 智能投标组价 | `.../deco/?mode=tb` | 保留用户上传的清单编码 / 项目特征 / 数量，只套定额，广联达 15 列导出 |
 
-投标平台入口：`投标赋能平台/portal.js` 的 `PROFS` 中 `deco` 卡片 → 本目录 `?mode=tb`。
+门户入口：
+
+- 造价行业AI赋能平台 → 预算板块「装修智能组价平台」→ `deco/`；概算板块「装修概算组价平台」→ `deco/?mode=gs`
+- AI投标赋能平台 → 主标文件智能组价板块「装修智能组价」→ `deco/?mode=tb`（`投标赋能平台/portal.js` 的 `PROFS` 中 `deco` 卡片）
+
+> GitHub Pages 的 user site 与 project site 同属 `https://liguanya.github.io` 一个 origin，localStorage 共享，因此门户与本站之间可直接透传工程量与做法（`deco_qty_payload`）。
 
 ## 输入约定
 
