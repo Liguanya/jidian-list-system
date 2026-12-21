@@ -807,7 +807,14 @@ function esc(s) {
     try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
     if (backBid && TB && !inFrame) backBid.style.display = '';
     var gsTip = $('gsTip');
-    if (gsTip) gsTip.style.display = (GS || TB) ? 'block' : 'none';
+    if (gsTip) {
+      gsTip.style.display = (GS || TB) ? 'block' : 'none';
+      /* 投标模式保留原清单，提示文案与概算模式不同，避免口径误读 */
+      if (TB) {
+        gsTip.innerHTML = '<strong>投标模式</strong>：保留你上传的清单编码、项目名称、项目特征与工程量，' +
+          '只套定额编码、定额名称与主材单价，综合单价由广联达 / 建经软件自行合计。';
+      }
+    }
 
     /* 投标平台跨页传参：同源 liguanya.github.io 下由 work.html 写入 localStorage */
     try {
